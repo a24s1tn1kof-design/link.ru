@@ -1,0 +1,430 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Конструктор ссылок</title>
+  <style>
+    * { box-sizing: border-box; }
+    :root {
+      --bg1: #667eea;
+      --bg2: #764ba2;
+      --card: rgba(255,255,255,0.12);
+      --card-hover: rgba(255,255,255,0.22);
+      --border: rgba(255,255,255,0.28);
+    }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      background: linear-gradient(135deg, var(--bg1) 0%, var(--bg2) 100%);
+      background-attachment: fixed;
+      color: #fff;
+      padding: 24px;
+      display: flex;
+      justify-content: center;
+      animation: bgShift 12s ease-in-out infinite alternate;
+    }
+    @keyframes bgShift {
+      0% { background-position: 0% 50%; }
+      100% { background-position: 100% 50%; }
+    }
+    .wrap { width: 100%; max-width: 720px; animation: fadeIn .5s ease; }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(12px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+    h1 { font-size: 26px; margin: 0 0 8px; text-align: center; }
+    .sub { text-align: center; opacity: .85; margin-bottom: 24px; font-size: 15px; }
+
+    .tabs {
+      display: flex; gap: 8px; margin-bottom: 20px;
+      background: rgba(0,0,0,0.12); padding: 6px; border-radius: 14px;
+    }
+    .tab {
+      flex: 1; padding: 12px; text-align: center; cursor: pointer;
+      background: transparent; border-radius: 10px; font-weight: 600;
+      transition: background .25s ease, transform .15s ease;
+      user-select: none;
+    }
+    .tab:hover { background: rgba(255,255,255,0.1); }
+    .tab.active { background: rgba(255,255,255,0.32); transform: translateY(-1px); }
+
+    .panel { display: none; animation: panelIn .35s ease; }
+    .panel.active { display: block; }
+    @keyframes panelIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    label { display: block; font-size: 14px; margin: 16px 0 6px; opacity: .9; }
+    input[type=text], textarea {
+      width: 100%; padding: 14px; border-radius: 12px; border: 1px solid transparent;
+      font-family: inherit; font-size: 15px; color: #222; outline: none;
+      background: rgba(255,255,255,0.95);
+      transition: box-shadow .2s ease, border-color .2s ease;
+    }
+    input[type=text]:focus, textarea:focus {
+      box-shadow: 0 0 0 3px rgba(255,255,255,0.45);
+      border-color: rgba(255,255,255,0.8);
+    }
+    textarea { min-height: 140px; font-family: monospace; font-size: 13px; resize: vertical; }
+
+    button {
+      margin-top: 16px; padding: 14px 28px; font-size: 16px; font-weight: 600;
+      border: none; border-radius: 12px; background: #fff; color: #5a3d8a;
+      cursor: pointer; box-shadow: 0 6px 18px rgba(0,0,0,0.18);
+      transition: transform .15s ease, box-shadow .2s ease, background .2s ease;
+    }
+    button:hover { transform: translateY(-2px); box-shadow: 0 10px 22px rgba(0,0,0,0.24); }
+    button:active { transform: translateY(0) scale(.98); }
+
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.45);
+      backdrop-filter: blur(4px);
+      display: flex; align-items: center; justify-content: center;
+      opacity: 0; pointer-events: none; transition: opacity .25s ease;
+      z-index: 100; padding: 20px;
+    }
+    .modal-backdrop.show { opacity: 1; pointer-events: auto; }
+    .modal {
+      background: linear-gradient(160deg, #6a4db8, #4d3a86);
+      border: 1px solid var(--border);
+      border-radius: 20px; padding: 26px; width: 100%; max-width: 440px;
+      box-shadow: 0 20px 60px rgba(0,0,0,0.4);
+      transform: translateY(20px) scale(.96);
+      transition: transform .3s cubic-bezier(.34,1.56,.64,1);
+    }
+    .modal-backdrop.show .modal { transform: translateY(0) scale(1); }
+    .modal h2 { margin: 0 0 6px; font-size: 20px; text-align: center; }
+    .modal .modal-sub { text-align: center; opacity: .8; font-size: 14px; margin-bottom: 20px; }
+    .choice { display: flex; flex-direction: column; gap: 12px; }
+    .choice-btn {
+      display: flex; align-items: center; gap: 14px; text-align: left;
+      padding: 16px; border-radius: 14px; cursor: pointer;
+      background: rgba(255,255,255,0.1); border: 1px solid var(--border);
+      color: #fff; font-size: 15px; font-weight: 500; margin: 0;
+      transition: background .2s ease, transform .15s ease, border-color .2s ease;
+    }
+    .choice-btn:hover {
+      background: rgba(255,255,255,0.22);
+      transform: translateY(-2px);
+      border-color: rgba(255,255,255,0.6);
+    }
+    .choice-btn:active { transform: translateY(0) scale(.98); }
+    .choice-emoji { font-size: 28px; }
+    .choice-title { font-weight: 700; font-size: 15px; margin-bottom: 2px; }
+    .choice-desc { font-size: 12.5px; opacity: .8; font-weight: 400; }
+
+    .modal-close {
+      background: transparent; color: #fff; border: 1px solid var(--border);
+      padding: 10px 20px; margin-top: 18px; width: 100%; font-size: 14px;
+      box-shadow: none;
+    }
+    .modal-close:hover { background: rgba(255,255,255,0.15); box-shadow: none; }
+
+    .result { margin-top: 18px; animation: resultIn .35s ease; }
+    @keyframes resultIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+    .result-row {
+      display: flex; gap: 8px; align-items: stretch; flex-wrap: wrap;
+    }
+    .result a {
+      flex: 1; min-width: 200px;
+      display: inline-flex; align-items: center;
+      padding: 14px 18px; border-radius: 12px;
+      background: var(--card); border: 1px solid var(--border);
+      color: #fff; text-decoration: none; font-size: 14px;
+      word-break: break-all;
+      transition: background .2s ease, transform .15s ease;
+    }
+    .result a:hover { background: var(--card-hover); transform: translateY(-1px); }
+    .copy-btn {
+      margin: 0; padding: 14px 20px; font-size: 14px; font-weight: 600;
+      background: #fff; color: #5a3d8a; border-radius: 12px;
+      display: inline-flex; align-items: center; gap: 6px;
+      transition: background .2s ease, transform .15s ease, color .2s ease;
+    }
+    .copy-btn:hover { background: #f0e9ff; }
+    .copy-btn.copied { background: #4ade80; color: #fff; }
+
+    .viewer {
+      display: none; min-height: 100vh; flex-direction: column;
+      align-items: center; justify-content: center; text-align: center;
+      padding: 24px; animation: fadeIn .4s ease;
+    }
+    .viewer .text {
+      font-size: 22px; line-height: 1.5; max-width: 720px;
+      white-space: pre-wrap; margin-bottom: 20px;
+      animation: resultIn .5s ease;
+    }
+    .viewer .id {
+      font-family: monospace; font-size: 12px; opacity: .7;
+      background: rgba(255,255,255,0.15); padding: 8px 14px; border-radius: 8px;
+    }
+    .viewer .back {
+      margin-top: 22px; color: #fff; opacity: .85; font-size: 15px;
+      transition: opacity .2s ease;
+    }
+    .viewer .back:hover { opacity: 1; }
+    iframe {
+      width: 100%; height: 70vh; border: none; border-radius: 12px;
+      background: #fff; margin-top: 16px;
+    }
+  </style>
+</head>
+<body>
+
+  <div id="app" class="wrap">
+    <h1>🛠️ Конструктор ссылок</h1>
+    <div class="sub">Введи текст → получи ссылку → по ссылке откроется твой текст</div>
+
+    <div class="tabs">
+      <div class="tab active" data-tab="text">Текстовая ссылка</div>
+      <div class="tab" data-tab="site">Свой сайт (HTML)</div>
+    </div>
+
+    <div class="panel active" id="panel-text">
+      <label>Текст, который увидят по ссылке</label>
+      <textarea id="userText" placeholder="Например: Привет! Это мой секретный текст 🎉"></textarea>
+      <button id="genTextBtn">✨ Сгенерировать ссылку</button>
+      <div id="textResult"></div>
+    </div>
+
+    <div class="panel" id="panel-site">
+      <label>Вставь HTML-код сайта (тег &lt;html&gt; не обязателен)</label>
+      <textarea id="userHtml" placeholder="<h1>Мой сайт</h1><p>Привет!</p>"></textarea>
+      <button id="genHtmlBtn">✨ Сохранить и получить ссылку</button>
+      <div id="htmlResult"></div>
+      <div id="htmlPreviewWrap"></div>
+    </div>
+  </div>
+
+  <div id="viewer" class="viewer">
+    <div class="text" id="viewerText"></div>
+    <div id="viewerFrame"></div>
+    <div class="id" id="viewerId"></div>
+    <a class="back" href="#">← Вернуться к конструктору</a>
+  </div>
+
+  <div class="modal-backdrop" id="modal">
+    <div class="modal">
+      <h2>Какую ссылку создать?</h2>
+      <div class="modal-sub">Выбери тип ссылки</div>
+      <div class="choice">
+        <button class="choice-btn" data-choice="random">
+          <span class="choice-emoji">🎲</span>
+          <span>
+            <div class="choice-title">Рандомная (короткая)</div>
+            <div class="choice-desc">.../#/link/a1b2c3 — текст берётся из настроек сайта</div>
+          </span>
+        </button>
+        <button class="choice-btn" data-choice="custom">
+          <span class="choice-emoji">✍️</span>
+          <span>
+            <div class="choice-title">С моим текстом (длинная)</div>
+            <div class="choice-desc">Текст зашит в ссылку — откроется именно он</div>
+          </span>
+        </button>
+      </div>
+      <button class="modal-close" id="modalClose">Отмена</button>
+    </div>
+  </div>
+
+  <script>
+    const CONFIG = {
+      pageTitle: "проверка",
+      pageText: "Это страница, сгенерированная по случайной ссылке.",
+    };
+
+    // ---------- Надёжное копирование ----------
+    async function copyText(text) {
+      if (navigator.clipboard && window.isSecureContext) {
+        try {
+          await navigator.clipboard.writeText(text);
+          return true;
+        } catch (e) {}
+      }
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.setAttribute('readonly', '');
+        ta.style.position = 'fixed';
+        ta.style.top = '-9999px';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.focus();
+        ta.select();
+        ta.setSelectionRange(0, text.length);
+        const ok = document.execCommand('copy');
+        document.body.removeChild(ta);
+        return ok;
+      } catch (e) {
+        return false;
+      }
+    }
+
+    // ---------- Утилиты ----------
+    function randomId() {
+      const b = new Uint8Array(6);
+      crypto.getRandomValues(b);
+      return Array.from(b, x => x.toString(16).padStart(2, '0')).join('');
+    }
+    function encode(str) {
+      const bytes = new TextEncoder().encode(str);
+      let bin = '';
+      bytes.forEach(x => bin += String.fromCharCode(x));
+      return btoa(bin).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+    }
+    function decode(b64) {
+      b64 = b64.replace(/-/g,'+').replace(/_/g,'/');
+      const bin = atob(b64);
+      const bytes = new Uint8Array([...bin].map(c => c.charCodeAt(0)));
+      return new TextDecoder().decode(bytes);
+    }
+    const baseUrl = location.origin + location.pathname;
+
+    // ---------- Вкладки ----------
+    document.querySelectorAll('.tab').forEach(t => {
+      t.addEventListener('click', () => {
+        document.querySelectorAll('.tab').forEach(x => x.classList.remove('active'));
+        document.querySelectorAll('.panel').forEach(x => x.classList.remove('active'));
+        t.classList.add('active');
+        document.getElementById('panel-' + t.dataset.tab).classList.add('active');
+      });
+    });
+
+    // ---------- Модалка ----------
+    const modal = document.getElementById('modal');
+    let pendingAction = null;
+    function openModal(action) {
+      pendingAction = action;
+      modal.classList.add('show');
+    }
+    function closeModal() {
+      modal.classList.remove('show');
+      pendingAction = null;
+    }
+    document.getElementById('modalClose').addEventListener('click', closeModal);
+    modal.addEventListener('click', (e) => {
+      if (e.target === modal) closeModal();
+    });
+    document.querySelectorAll('.choice-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const choice = btn.dataset.choice;
+        const action = pendingAction;
+        closeModal();
+        if (action) action(choice);
+      });
+    });
+
+    // ---------- Показ результата ----------
+    function showResult(containerId, url) {
+      const container = document.getElementById(containerId);
+      container.innerHTML = `
+        <div class="result">
+          <div class="result-row">
+            <a href="${url}" target="_blank">${url}</a>
+            <button class="copy-btn">📋 Копировать</button>
+          </div>
+        </div>
+      `;
+      const copyBtn = container.querySelector('.copy-btn');
+      copyBtn.addEventListener('click', async () => {
+        const ok = await copyText(url);
+        if (ok) {
+          copyBtn.classList.add('copied');
+          copyBtn.innerHTML = '✅ Скопировано';
+        } else {
+          copyBtn.innerHTML = '⚠️ Не удалось';
+        }
+        setTimeout(() => {
+          copyBtn.classList.remove('copied');
+          copyBtn.innerHTML = '📋 Копировать';
+        }, 1800);
+      });
+    }
+
+    // ---------- Генерация текстовой ссылки ----------
+    document.getElementById('genTextBtn').addEventListener('click', () => {
+      const text = document.getElementById('userText').value.trim();
+      if (!text) { alert('Введи текст'); return; }
+      openModal((choice) => {
+        const id = randomId();
+        const url = choice === 'random'
+          ? `${baseUrl}#/link/${id}`
+          : `${baseUrl}#/t/${id}?d=${encode(text)}`;
+        showResult('textResult', url);
+      });
+    });
+
+    // ---------- Генерация HTML-сайта ----------
+    document.getElementById('genHtmlBtn').addEventListener('click', () => {
+      const html = document.getElementById('userHtml').value;
+      if (!html.trim()) { alert('Вставь HTML-код'); return; }
+      openModal((choice) => {
+        const id = randomId();
+        const url = choice === 'random'
+          ? `${baseUrl}#/link/${id}`
+          : `${baseUrl}#/s/${id}?d=${encode(html)}`;
+        showResult('htmlResult', url);
+        const preview = document.getElementById('htmlPreviewWrap');
+        preview.innerHTML = '';
+        const iframe = document.createElement('iframe');
+        iframe.srcdoc = html;
+        preview.appendChild(iframe);
+      });
+    });
+
+    // ---------- Роутинг ----------
+    function render() {
+      const hash = location.hash;
+      const app = document.getElementById('app');
+      const viewer = document.getElementById('viewer');
+
+      const mLink = hash.match(/^#\/link\/([a-f0-9]+)$/);
+      const mData = hash.match(/^#\/(t|s)\/([a-f0-9]+)\?d=(.+)$/);
+
+      if (!mLink && !mData) {
+        app.style.display = 'block';
+        viewer.style.display = 'none';
+        return;
+      }
+
+      app.style.display = 'none';
+      viewer.style.display = 'flex';
+
+      const textEl = document.getElementById('viewerText');
+      const frameWrap = document.getElementById('viewerFrame');
+      const idEl = document.getElementById('viewerId');
+      textEl.textContent = '';
+      frameWrap.innerHTML = '';
+
+      if (mLink) {
+        idEl.textContent = 'id: ' + mLink[1];
+        textEl.innerHTML = `<div style="font-size:34px;font-weight:700;margin-bottom:14px">${CONFIG.pageTitle}</div><div>${CONFIG.pageText}</div>`;
+      } else if (mData) {
+        const [, kind, id, data] = mData;
+        idEl.textContent = 'id: ' + id;
+        try {
+          const decoded = decode(data);
+          if (kind === 't') {
+            textEl.textContent = decoded;
+          } else {
+            const iframe = document.createElement('iframe');
+            iframe.srcdoc = decoded;
+            frameWrap.appendChild(iframe);
+          }
+        } catch {
+          textEl.textContent = '⚠️ Ошибка декодирования ссылки';
+        }
+      }
+    }
+
+    window.addEventListener('hashchange', render);
+    render();
+  </script>
+</body>
+</html>
